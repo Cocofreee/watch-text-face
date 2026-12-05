@@ -65,7 +65,7 @@ watch-text-face/
     res/drawable/preview.png     # picker preview
     res/xml/watch_face_info.xml  # Editable=true, multi-instance allowed
     res/values/strings.xml       # face + theme/font option labels
-    AndroidManifest.xml          # hasCode=false, WFF version 4, minSdk/targetSdk 36
+    AndroidManifest.xml          # hasCode=false, WFF version 4, minSdk 36, targetSdk 37
   tools/
     generate_watchface.py        # single source of truth for watchface.xml
     verify_time_words.py         # expression logic check (720 combos)
@@ -83,7 +83,7 @@ gradle :watchface:assembleDebug
 # output: watchface/build/outputs/apk/debug/watchface-debug.apk
 ```
 
-APK verified: `com.fernando.textface`, minSdk/targetSdk 36,
+APK verified: `com.fernando.textface`, minSdk 36, targetSdk 37,
 `hasCode=false`, WFF v4, 40 fonts + 231 KB face XML, ~662 KB total.
 
 Check the wording logic without a watch:
