@@ -55,7 +55,26 @@ def track_x(ty_dev, side):
     return CX + side * (105 + 25 * edge)
 
 
-def render(sec, mode, frame, angle, label):
+def paste_panda(img, d, sec):
+    """Draw the panda where the face puts it at this second: tumbling down
+    the right edge for 0-29, walking up the left edge for 30-59."""
+    frame = 0 if sec % 2 == 0 else 1
+    if sec >= 30:
+        ty = (384 - (sec - 30) / 29.0 * 245) * S
+        tx = track_x(ty, -1)
+        sprite = panda_sprite(frame)
+    else:
+        ty = (139 + sec / 29.0 * 245) * S
+        tx = track_x(ty, 1)
+        for rad, col in ((52, (70, 70, 70)), (64, (42, 42, 42))):
+            d.arc([tx-rad, ty-rad, tx+rad, ty+rad], start=250, end=290, fill=col, width=4)
+        # PIL rotates counter-clockwise for positive angles, like the face's
+        # negative WFF angle.
+        sprite = panda_sprite(frame).rotate(sec * 48 % 360, resample=Image.BICUBIC, expand=False)
+    img.paste(sprite, (int(tx) - 80, int(ty) - 80), sprite)
+
+
+def render(sec, label):
     img = Image.new("RGB", (W, H), (0, 0, 0))
     d = ImageDraw.Draw(img)
     main, sub = (255, 255, 255), (187, 187, 187)
@@ -64,20 +83,7 @@ def render(sec, mode, frame, angle, label):
     draw_centered(d, CX, 188*S, "Twenty", fm, main)
     draw_centered(d, CX, 188*S+52, "Eight", fm, main)
     draw_centered(d, CX, 312*S, "tue 22 sep", fd, sub)
-    if mode == "walk":  # left edge, going up
-        frac = (sec - 30) / 29.0
-        ty = (384 - frac*245) * S
-        tx = track_x(ty, -1)
-        sprite = panda_sprite(frame)
-        img.paste(sprite, (int(tx)-80, int(ty)-80), sprite)
-    else:  # right edge, tumbling down
-        frac = sec / 29.0
-        ty = (139 + frac*245) * S
-        tx = track_x(ty, 1)
-        for rad, col in ((52, (70,70,70)), (64, (42,42,42))):
-            d.arc([tx-rad, ty-rad, tx+rad, ty+rad], start=250, end=290, fill=col, width=4)
-        sprite = panda_sprite(frame).rotate(angle, resample=Image.BICUBIC, expand=False)
-        img.paste(sprite, (int(tx)-80, int(ty)-80), sprite)
+    paste_panda(img, d, sec)
     d.text((12, H-24), label, fill=(120, 120, 120))
     mask = Image.new("L", (W, H), 0)
     ImageDraw.Draw(mask).ellipse([0, 0, W, H], fill=255)
@@ -88,14 +94,14 @@ def render(sec, mode, frame, angle, label):
 def main():
     os.makedirs(OUT, exist_ok=True)
     shots = [
-        (5, "ball", 1, 5 * 48, "sec=05 tumbling down the right"),
-        (20, "ball", 0, 20 * 48 % 360, "sec=20 tumbling down the right"),
-        (35, "walk", 1, 0, "sec=35 walking up the left"),
-        (50, "walk", 0, 0, "sec=50 walking up the left"),
+        (5, "sec=05 tumbling down the right"),
+        (20, "sec=20 tumbling down the right"),
+        (35, "sec=35 walking up the left"),
+        (50, "sec=50 walking up the left"),
     ]
-    for sec, mode, fr, ang, label in shots:
+    for sec, label in shots:
         p = f"{OUT}/panda-sec-{sec:02d}.png"
-        render(sec, mode, fr, ang, label).save(p)
+        render(sec, label).save(p)
         print("wrote", p)
 
 if __name__ == "__main__":

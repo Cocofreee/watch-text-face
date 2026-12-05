@@ -3,9 +3,10 @@
 Run:  python3 tools/render_mockups.py   (needs PIL in this interpreter)
 Writes screenshots/*.png at 466x466 (OPPO Watch X3 resolution).
 """
-import math
 import os
 from PIL import Image, ImageDraw, ImageFont
+
+from render_panda_climb import paste_panda  # same route and sprite as the face
 
 W = H = 466
 CX = CY = 233
@@ -16,7 +17,6 @@ OUT = "screenshots"
 HOUR = "Six"
 MINUTE = "Twenty Eight"
 DATE = "tue 22 sep"
-DOT_R = 205  # orbit radius in device px (panda center distance from face center)
 
 
 def font(name, size):
@@ -41,21 +41,6 @@ def wrap_minute(d, text, fnt, max_w):
         if best_diff is None or diff < best_diff:
             best, best_diff = k, diff
     return [" ".join(parts[:best]), " ".join(parts[best:])]
-
-
-def draw_panda(d, dx, dy):
-    """Design A (Scout) at 40px, like the WFF version: white head/ears with
-    black outline, grey inner ears, eyes with glints, nose."""
-    bx, by = dx - 20, dy - 20
-    for ex, ey in ((bx + 1, by + 1), (bx + 29, by + 1)):
-        d.ellipse([ex, ey, ex + 10, ey + 10], fill=(255, 255, 255), outline=(0, 0, 0), width=2)
-        d.ellipse([ex + 3, ey + 3, ex + 7, ey + 7], fill=(187, 187, 187))
-    d.ellipse([bx + 5, by + 8, bx + 35, by + 34], fill=(255, 255, 255), outline=(0, 0, 0), width=2)
-    for ex, ey in ((bx + 12, by + 16), (bx + 23, by + 16)):
-        d.ellipse([ex, ey, ex + 5, ey + 7], fill=(0, 0, 0))
-    for ex, ey in ((bx + 14, by + 17), (bx + 25, by + 17)):
-        d.ellipse([ex, ey, ex + 2, ey + 2], fill=(255, 255, 255))
-    d.ellipse([bx + 18, by + 26, bx + 22, by + 29], fill=(0, 0, 0))
 
 
 def render(theme, fontname, ambient=False, second=28, hour="Six",
@@ -84,15 +69,8 @@ def render(theme, fontname, ambient=False, second=28, hour="Six",
         y += (b[3] - b[1]) + 6
     draw_centered(d, CX, 312 * S, DATE, fd, sub)
 
-    if not ambient:
-        # panda seconds marker, 6 degrees per second clockwise from 12
-        a = math.radians(second * 6)
-        dx = CX + DOT_R * math.sin(a)
-        dy = CY - DOT_R * math.cos(a)
-        if panda:
-            draw_panda(d, dx, dy)
-        else:
-            d.ellipse([dx - 5, dy - 5, dx + 5, dy + 5], fill=main)
+    if panda and not ambient:
+        paste_panda(img, d, second)
 
     # circular mask -> round watch look
     mask = Image.new("L", (W, H), 0)
