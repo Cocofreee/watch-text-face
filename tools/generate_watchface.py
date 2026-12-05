@@ -136,11 +136,18 @@ def main():
 
     white, black, grey = "#ffffffff", "#ff000000", "#ffbbbbbb"
 
-    def el(x, y, w, h, style):
-        return f'<Ellipse x="{x}" y="{y}" width="{w}" height="{h}">{style}</Ellipse>'
+    # Panda scale vs the original 120x130 drawing (0.85 = "a tiny bit smaller").
+    PK = 0.85
+    PW, PH = round(120 * PK), round(130 * PK)
 
-    # Climb-test panda: single black-ears design (~108x120 in a 120x130
-    # PartDraw). Stride frames differ only in limb offsets + bob.
+    def k(v):
+        return f"{v * PK:.1f}".rstrip("0").rstrip(".")
+
+    def el(x, y, w, h, style):
+        return f'<Ellipse x="{k(x)}" y="{k(y)}" width="{k(w)}" height="{k(h)}">{style}</Ellipse>'
+
+    # Climb-test panda: single black-ears design, drawn at 120x130 and
+    # scaled by PK. Stride frames differ only in limb offsets + bob.
     def panda_stride(frame):
         lo = 10 if frame == 0 else -10
         ao = 9 if frame == 0 else -9
@@ -163,23 +170,25 @@ def main():
         for gx in (38, 74):
             e.append(el(gx, 32 + bob, 5, 5, f'<Fill color="{white}" />'))
         e.append(el(54, 55 + bob, 12, 8, f'<Fill color="{black}" />'))
-        e.append(f'<Arc centerX="60" centerY="{60 + bob}" width="24" height="16" startAngle="120" endAngle="240"><Stroke thickness="2" color="{black}" /></Arc>')
+        e.append(f'<Arc centerX="{k(60)}" centerY="{k(60 + bob)}" width="{k(24)}" height="{k(16)}" startAngle="120" endAngle="240"><Stroke thickness="2" color="{black}" /></Arc>')
         shapes = "\n".join(f"          {s}" for s in e)
-        return (f'        <PartDraw x="0" y="0" width="120" height="130">\n'
+        return (f'        <PartDraw x="0" y="0" width="{PW}" height="{PH}">\n'
                 f'{shapes}\n'
                 f'        </PartDraw>')
 
     # 15s climb loop expressions (escaped for XML attributes on use).
     cyc = "([SECOND] % 15)"
     cyc7 = f"(({cyc}) - 7)"
-    dx_raw = (f"({cyc} <= 7 ? (({cyc} <= 3) ? (({cyc}) * 6.0) : ((7 - ({cyc})) * 6.0)) : "
-              f"(({cyc7} <= 3) ? (({cyc7}) * 6.0) : ((7 - ({cyc7})) * 6.0)))")
+    # Left edge, like a seconds hand going up 6 -> 9 -> 12: the outward
+    # wobble is negative x.
+    dx_raw = (f"({cyc} <= 7 ? (({cyc} <= 3) ? (({cyc}) * -6.0) : ((7 - ({cyc})) * -6.0)) : "
+              f"(({cyc7} <= 3) ? (({cyc7}) * -6.0) : ((7 - ({cyc7})) * -6.0)))")
     dy_raw = (f"({cyc} <= 7 ? (0 - (({cyc}) * 245.0 / 7.0)) : "
               f"((({cyc7}) * 245.0 / 7.0) - 245.0))")
-    ang_raw = f"({cyc} <= 7 ? 0 : (0 - (({cyc7}) * 360.0 / 7.0)))"
+    ang_raw = f"({cyc} <= 7 ? 0 : (({cyc7}) * 360.0 / 7.0))"
     dx, dy, ang = esc(dx_raw), esc(dy_raw), esc(ang_raw)
 
-    panda_block = f"""    <!-- Panda climb (TEST): 15s loop on the right edge — walks up
+    panda_block = f"""    <!-- Panda climb (TEST): 15s loop on the left edge — walks up
          sec 0-7 with alternating stride, tumbles down sec 8-14.
          Interactive only, toggleable via "Panda seconds". -->
     <BooleanConfiguration id="seconds_dot">
@@ -188,7 +197,7 @@ def main():
           <Variant mode="AMBIENT" target="alpha" value="0" />
           <Transform target="x" value="{dx}" />
           <Transform target="y" value="{dy}" />
-          <Group name="panda_tumble" x="283" y="319" width="120" height="130" pivotX="0.5" pivotY="0.5">
+          <Group name="panda_tumble" x="{107 - PW // 2}" y="{384 - PH // 2}" width="{PW}" height="{PH}" pivotX="0.5" pivotY="0.5">
             <Transform target="angle" value="{ang}" />
           <Condition>
             <Expressions>

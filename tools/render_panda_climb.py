@@ -43,14 +43,15 @@ def paint_walker(d, cx, cy, frame, ox=0, oy=0):
 def panda_sprite(frame):
     spr = Image.new("RGBA", (160, 160), (0, 0, 0, 0))
     paint_walker(ImageDraw.Draw(spr), 80, 80, frame)
-    return spr
+    # 0.85 matches PK in generate_watchface.py
+    return spr.resize((136, 136), Image.LANCZOS).crop((-12, -12, 148, 148))
 
 def track_x(ty_dev):
     """Curve the vertical track to hug the round edge: further out at mid-height."""
     dy = (ty_dev - CY) / 233.0
     dy = max(-1.0, min(1.0, dy))
     edge = math.sqrt(max(0.0, 1.0 - dy*dy))  # 1 at middle, 0 at poles
-    return CX + 105 + 25 * edge  # 338 near poles, ~363 at mid
+    return CX - 105 - 25 * edge  # left edge: 128 near poles, ~103 at mid
 
 def render(sec, mode, frame, angle, label):
     img = Image.new("RGB", (W, H), (0, 0, 0))
@@ -89,8 +90,8 @@ def main():
     shots = [
         (0, "walk", 0, 0, "sec=00 walk up (bottom)"),
         (5, "walk", 1, 0, "sec=05 walk up (mid)"),
-        (10, "ball", 0, -110, "sec=10 tucked, tumbling down"),
-        (15, "ball", 1, -250, "sec=15 still tumbling down"),
+        (10, "ball", 0, 110, "sec=10 tucked, tumbling down"),
+        (15, "ball", 1, 250, "sec=15 still tumbling down"),
     ]
     for sec, mode, fr, ang, label in shots:
         p = f"{OUT}/panda-climb-{sec:02d}.png"

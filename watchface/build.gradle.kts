@@ -11,8 +11,8 @@ android {
         applicationId = "com.fernando.textface"
         minSdk = 36
         targetSdk = 37
-        versionCode = 7
-        versionName = "1.4.0-panda.2"
+        versionCode = 8
+        versionName = "1.4.0-panda.3"
     }
 
     buildTypes {
