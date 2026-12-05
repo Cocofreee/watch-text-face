@@ -22,8 +22,6 @@ Repo: `https://github.com/Cocofreee/watch-text-face` (private).
   hour — Scout, Chubby, Shades, Baby (see `screenshots/pandas/`); hidden
   in ambient. Note: while enabled, the face re-renders every second —
   turn it off for max battery.
-- **Rainbow hour**: vivid rainbow arc over the top half during the first
-  30 seconds of each hour (interactive mode only).
 - **Auto flip** (toggleable, on by default): rotates the whole face 180°
   when the watch is tilted upside-down-ish (accelerometer Y > 5), so
   someone facing you can read it. Turn it off if it ever flips when you
@@ -38,8 +36,7 @@ wrapping can differ slightly on-device):
 - `screenshots/shot-light-bebas.png` — light theme
 - `screenshots/shot-dark-unifraktur.png` — blackletter example
 - `screenshots/shot-dark-medieval.png` — medieval example
-- `screenshots/shot-ambient.png` — ambient (dim, no panda/rainbow)
-- `screenshots/shot-rainbow.png` — top of the hour (rainbow + `Twelve O'Clock`)
+- `screenshots/shot-ambient.png` — ambient (dim, no panda)
 - `screenshots/pandas/panda-designs.png` — the 4 panda designs side by side
 
 ## Can you install 3rd-party faces on the OPPO Watch X3?
@@ -165,9 +162,6 @@ then install that APK with the `adb install -r` command from Option 1.
   `[MINUTE]` quarters. A `Variant` hides it in ambient. Renaming the
   `seconds_dot` config id would orphan existing users' settings — keep
   the id, change labels only.
-- Rainbow hour: `Condition` on `[MINUTE] == 0 && [SECOND] < 30` wrapping a
-  top-half `Arc` (0° = 12 o'clock, so 270 → 90 clockwise) stroked with a
-  `SweepGradient` (7 vivid colors, `positions=""` = even). Interactive only.
 - Auto flip: whole scene inside a root `Group` (pivot 0.5/0.5) with
   `<Transform target="angle" value="(([CONFIGURATION.autoflip] == "TRUE") && ([ACCELEROMETER_Y] > 5)) ? 180 : 0" />`.
   Sign convention: at rest face-up the sensor reads z ≈ −9.8; arm twisted

@@ -58,24 +58,8 @@ def draw_panda(d, dx, dy):
     d.ellipse([bx + 18, by + 26, bx + 22, by + 29], fill=(0, 0, 0))
 
 
-RAINBOW = [(255, 0, 0), (255, 128, 0), (255, 255, 0), (0, 255, 0),
-           (0, 255, 255), (0, 0, 255), (255, 0, 255)]
-
-
-def draw_rainbow(d, cx, cy, radius, width=14):
-    import math as _m
-    steps = 90
-    for k in range(steps):
-        a0 = _m.radians(270 + 180 * k / steps)
-        a1 = _m.radians(270 + 180 * (k + 1) / steps)
-        col = RAINBOW[min(6, k * 7 // steps)]
-        d.line([cx + radius * _m.sin(a0), cy - radius * _m.cos(a0),
-                cx + radius * _m.sin(a1), cy - radius * _m.cos(a1)],
-               fill=col, width=width)
-
-
 def render(theme, fontname, ambient=False, second=28, hour="Six",
-           minute="Twenty Eight", panda=True, rainbow=False):
+           minute="Twenty Eight", panda=True):
     bg = (0, 0, 0) if (theme == "dark" or ambient) else (255, 255, 255)
     img = Image.new("RGB", (W, H), (0, 0, 0))
     d = ImageDraw.Draw(img)
@@ -99,9 +83,6 @@ def render(theme, fontname, ambient=False, second=28, hour="Six",
         b = d.textbbox((0, 0), ln, font=fm)
         y += (b[3] - b[1]) + 6
     draw_centered(d, CX, 312 * S, DATE, fd, sub)
-
-    if rainbow and not ambient:
-        draw_rainbow(d, CX, CY, 215)
 
     if not ambient:
         # panda seconds marker, 6 degrees per second clockwise from 12
@@ -128,8 +109,6 @@ def main():
     render("dark", "unifraktur").save(f"{OUT}/shot-dark-unifraktur.png")
     render("dark", "medieval").save(f"{OUT}/shot-dark-medieval.png")
     render("dark", "bebas", ambient=True).save(f"{OUT}/shot-ambient.png")
-    render("dark", "bebas", second=10, hour="Twelve", minute="O'Clock",
-           rainbow=True).save(f"{OUT}/shot-rainbow.png")
     print("wrote", sorted(os.listdir(OUT)))
 
 
