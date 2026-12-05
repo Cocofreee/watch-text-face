@@ -18,8 +18,8 @@ Repo: `https://github.com/Cocofreee/watch-text-face` (private).
   Gorditas, Sonsie One, Berkshire Swash, Racing Sans, Cutive Mono, Arvo,
   New Rocker, Metal Mania (all readable) — switchable the same way
 - **Panda seconds** (toggleable, on by default): a black-and-white panda
-  orbits the edge, jumping 6° per second; the design changes every quarter
-  hour — Scout, Chubby, Shades, Baby (see `screenshots/pandas/`); hidden
+  follows the seconds hand — tumbles down the right edge (sec 0–29), then
+  walks up the left edge (sec 30–59), one step per second; hidden
   in ambient. Note: while enabled, the face re-renders every second —
   turn it off for max battery.
 - **Auto flip** (toggleable, on by default): rotates the whole face 180°
@@ -37,7 +37,7 @@ wrapping can differ slightly on-device):
 - `screenshots/shot-dark-unifraktur.png` — blackletter example
 - `screenshots/shot-dark-medieval.png` — medieval example
 - `screenshots/shot-ambient.png` — ambient (dim, no panda)
-- `screenshots/pandas/panda-designs.png` — the 4 panda designs side by side
+- `screenshots/panda-sec-*.png` — the panda at sec 5, 20, 35, 50
 
 ## Can you install 3rd-party faces on the OPPO Watch X3?
 
@@ -98,7 +98,7 @@ python3 tools/verify_time_words.py
 
 1. Get the APK (repo is private, so sign in first):
    ```sh
-   gh release download v1.3.0 --repo Cocofreee/watch-text-face --pattern '*.apk'
+   gh release download v1.4.0 --repo Cocofreee/watch-text-face --pattern '*.apk'
    # or download textwords-face-debug.apk from the Releases page in a browser
    ```
 2. Follow steps 1–5 below to connect to the watch, then:
@@ -156,10 +156,11 @@ then install that APK with the `adb install -r` command from Option 1.
   10 options) — each branch renders the same text in a different bundled
   `res/font` family. Only the selected branch renders, so runtime memory
   is unaffected by the option count.
-- Seconds panda: a `Group` pivoted at the face center with
-  `<Transform target="angle" value="[SECOND] * 6" />` — integer `[SECOND]`
-  gives discrete jumps. Four shape-drawn designs via `Condition` on
-  `[MINUTE]` quarters. A `Variant` hides it in ambient. Renaming the
+- Seconds panda: a shape-drawn `Group` moved by `x`/`y` `Transform`s on
+  `[SECOND]` (right track for 0–29, left track for 30–59, small outward
+  wobble at mid-height to hug the round edge) plus an `angle` `Transform`
+  for the tumble; stride frames alternate on `[SECOND] % 2`. A `Variant`
+  hides it in ambient. Renaming the
   `seconds_dot` config id would orphan existing users' settings — keep
   the id, change labels only.
 - Auto flip: whole scene inside a root `Group` (pivot 0.5/0.5) with
