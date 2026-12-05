@@ -5,14 +5,14 @@ plugins {
 android {
     enableKotlin = false
     namespace = "com.fernando.textface"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.fernando.textface"
         minSdk = 36
-        targetSdk = 36
-        versionCode = 5
-        versionName = "1.3.0"
+        targetSdk = 37
+        versionCode = 10
+        versionName = "1.4.0"
     }
 
     buildTypes {

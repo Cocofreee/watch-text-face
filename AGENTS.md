@@ -26,7 +26,7 @@ gradle :watchface:assembleDebug             # APK: watchface/build/.../watchface
 After changing fonts, XML, or preview: rebuild, then
 `cp watchface/build/outputs/apk/debug/watchface-debug.apk artifacts/textwords-face-debug.apk`.
 Verify with `aapt dump badging` (expect `com.fernando.textface`,
-minSdk/targetSdk 36, `hasCode=false`, WFF version property 4).
+minSdk 36, targetSdk 37, `hasCode=false`, WFF version property 4).
 Install per README (wireless ADB). Rebuild must also stay `--offline`
 clean (`gradle :watchface:assembleDebug --offline`).
 
@@ -36,10 +36,10 @@ clean (`gradle :watchface:assembleDebug --offline`).
   no bitmaps except 2 KB preview, no complication slots.
 - Time/date expressions may use `[HOUR_1_12]` / `[MINUTE]` / `[DAY*]` /
   `[MONTH_S]` only — keeps re-evaluation at once per minute. `[SECOND]` is
-  allowed solely for the panda orbit `Transform` + rainbow `Condition`.
+  allowed solely for the panda seconds marker.
   `ACCELEROMETER_Y` is allowed solely for the auto-flip `Transform`
   (sensor-rate re-evaluation = real battery cost; say so when asked).
-- Ambient: dim duplicates on black, panda + rainbow hidden (<15% pixels).
+- Ambient: dim duplicates on black, panda hidden (<15% pixels).
 - Colors via `[CONFIGURATION.theme.N]`; fonts via scene-level
   `ListConfiguration` branches (only the selected branch renders).
 - Fonts in `res/font/` must be static TTF/OTF, subsetted to

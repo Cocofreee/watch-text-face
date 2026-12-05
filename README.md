@@ -18,12 +18,10 @@ Repo: `https://github.com/Cocofreee/watch-text-face` (private).
   Gorditas, Sonsie One, Berkshire Swash, Racing Sans, Cutive Mono, Arvo,
   New Rocker, Metal Mania (all readable) — switchable the same way
 - **Panda seconds** (toggleable, on by default): a black-and-white panda
-  orbits the edge, jumping 6° per second; the design changes every quarter
-  hour — Scout, Chubby, Shades, Baby (see `screenshots/pandas/`); hidden
+  follows the seconds hand — tumbles down the right edge (sec 0–29), then
+  walks up the left edge (sec 30–59), one step per second; hidden
   in ambient. Note: while enabled, the face re-renders every second —
   turn it off for max battery.
-- **Rainbow hour**: vivid rainbow arc over the top half during the first
-  30 seconds of each hour (interactive mode only).
 - **Auto flip** (toggleable, on by default): rotates the whole face 180°
   when the watch is tilted upside-down-ish (accelerometer Y > 5), so
   someone facing you can read it. Turn it off if it ever flips when you
@@ -38,9 +36,8 @@ wrapping can differ slightly on-device):
 - `screenshots/shot-light-bebas.png` — light theme
 - `screenshots/shot-dark-unifraktur.png` — blackletter example
 - `screenshots/shot-dark-medieval.png` — medieval example
-- `screenshots/shot-ambient.png` — ambient (dim, no panda/rainbow)
-- `screenshots/shot-rainbow.png` — top of the hour (rainbow + `Twelve O'Clock`)
-- `screenshots/pandas/panda-designs.png` — the 4 panda designs side by side
+- `screenshots/shot-ambient.png` — ambient (dim, no panda)
+- `screenshots/panda-sec-*.png` — the panda at sec 5, 20, 35, 50
 
 ## Can you install 3rd-party faces on the OPPO Watch X3?
 
@@ -68,7 +65,7 @@ watch-text-face/
     res/drawable/preview.png     # picker preview
     res/xml/watch_face_info.xml  # Editable=true, multi-instance allowed
     res/values/strings.xml       # face + theme/font option labels
-    AndroidManifest.xml          # hasCode=false, WFF version 4, minSdk/targetSdk 36
+    AndroidManifest.xml          # hasCode=false, WFF version 4, minSdk 36, targetSdk 37
   tools/
     generate_watchface.py        # single source of truth for watchface.xml
     verify_time_words.py         # expression logic check (720 combos)
@@ -86,7 +83,7 @@ gradle :watchface:assembleDebug
 # output: watchface/build/outputs/apk/debug/watchface-debug.apk
 ```
 
-APK verified: `com.fernando.textface`, minSdk/targetSdk 36,
+APK verified: `com.fernando.textface`, minSdk 36, targetSdk 37,
 `hasCode=false`, WFF v4, 40 fonts + 231 KB face XML, ~662 KB total.
 
 Check the wording logic without a watch:
@@ -101,7 +98,7 @@ python3 tools/verify_time_words.py
 
 1. Get the APK (repo is private, so sign in first):
    ```sh
-   gh release download v1.3.0 --repo Cocofreee/watch-text-face --pattern '*.apk'
+   gh release download v1.4.0 --repo Cocofreee/watch-text-face --pattern '*.apk'
    # or download textwords-face-debug.apk from the Releases page in a browser
    ```
 2. Follow steps 1–5 below to connect to the watch, then:
@@ -159,15 +156,13 @@ then install that APK with the `adb install -r` command from Option 1.
   10 options) — each branch renders the same text in a different bundled
   `res/font` family. Only the selected branch renders, so runtime memory
   is unaffected by the option count.
-- Seconds panda: a `Group` pivoted at the face center with
-  `<Transform target="angle" value="[SECOND] * 6" />` — integer `[SECOND]`
-  gives discrete jumps. Four shape-drawn designs via `Condition` on
-  `[MINUTE]` quarters. A `Variant` hides it in ambient. Renaming the
+- Seconds panda: a shape-drawn `Group` moved by `x`/`y` `Transform`s on
+  `[SECOND]` (right track for 0–29, left track for 30–59, small outward
+  wobble at mid-height to hug the round edge) plus an `angle` `Transform`
+  for the tumble; stride frames alternate on `[SECOND] % 2`. A `Variant`
+  hides it in ambient. Renaming the
   `seconds_dot` config id would orphan existing users' settings — keep
   the id, change labels only.
-- Rainbow hour: `Condition` on `[MINUTE] == 0 && [SECOND] < 30` wrapping a
-  top-half `Arc` (0° = 12 o'clock, so 270 → 90 clockwise) stroked with a
-  `SweepGradient` (7 vivid colors, `positions=""` = even). Interactive only.
 - Auto flip: whole scene inside a root `Group` (pivot 0.5/0.5) with
   `<Transform target="angle" value="(([CONFIGURATION.autoflip] == "TRUE") && ([ACCELEROMETER_Y] > 5)) ? 180 : 0" />`.
   Sign convention: at rest face-up the sensor reads z ≈ −9.8; arm twisted

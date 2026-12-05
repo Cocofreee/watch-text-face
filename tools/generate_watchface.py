@@ -136,109 +136,88 @@ def main():
 
     white, black, grey = "#ffffffff", "#ff000000", "#ffbbbbbb"
 
-    def shape_draw(geo):
-        return (f'      <PartDraw x="205" y="0" width="40" height="40">\n'
-                f'        {geo}\n'
-                f'      </PartDraw>')
+    # Panda scale vs the original 120x130 drawing (0.85 = "a tiny bit smaller").
+    PK = 0.85
+    PW, PH = round(120 * PK), round(130 * PK)
+
+    def k(v):
+        return f"{v * PK:.1f}".rstrip("0").rstrip(".")
 
     def el(x, y, w, h, style):
-        return f'<Ellipse x="{x}" y="{y}" width="{w}" height="{h}">{style}</Ellipse>'
+        return f'<Ellipse x="{k(x)}" y="{k(y)}" width="{k(w)}" height="{k(h)}">{style}</Ellipse>'
 
-    def panda_base(head, ears, ear_size=10, inner_ears=True):
-        (hx, hy, hw, hh), ((lax, lay), (rax, ray)) = head, ears
-        parts = []
-        for (ex, ey) in ((lax, lay), (rax, ray)):
-            parts.append(el(ex, ey, ear_size, ear_size, f'<Fill color="{white}" />'))
-            parts.append(el(ex, ey, ear_size, ear_size, f'<Stroke thickness="2" color="{black}" />'))
-            if inner_ears:
-                parts.append(el(ex + 3, ey + 3, ear_size - 6, ear_size - 6, f'<Fill color="{grey}" />'))
-        parts.append(el(hx, hy, hw, hh, f'<Fill color="{white}" />'))
-        parts.append(el(hx, hy, hw, hh, f'<Stroke thickness="2" color="{black}" />'))
-        return parts
+    # Climb-test panda: single black-ears design, drawn at 120x130 and
+    # scaled by PK. Stride frames differ only in limb offsets + bob.
+    def panda_stride(frame):
+        lo = 10 if frame == 0 else -10
+        ao = 9 if frame == 0 else -9
+        bob = 0 if frame == 0 else -4
+        e = []
+        for lx in (24 + lo, 68 - lo):
+            e.append(el(lx, 93 + bob, 28, 30, f'<Fill color="{black}" />'))
+            e.append(el(lx, 93 + bob, 28, 30, f'<Stroke thickness="2" color="{white}" />'))
+        for ax, ay in ((6, 61 + ao), (90, 61 - ao)):
+            e.append(el(ax, ay + bob, 24, 32, f'<Fill color="{black}" />'))
+            e.append(el(ax, ay + bob, 24, 32, f'<Stroke thickness="2" color="{white}" />'))
+        e.append(el(22, 53 + bob, 76, 56, f'<Fill color="{white}" />'))
+        e.append(el(22, 53 + bob, 76, 56, f'<Stroke thickness="3" color="{black}" />'))
+        for ex in (14, 84):
+            e.append(el(ex, 3 + bob, 22, 22, f'<Fill color="{black}" />'))
+        e.append(el(22, 17 + bob, 76, 58, f'<Fill color="{white}" />'))
+        e.append(el(22, 17 + bob, 76, 58, f'<Stroke thickness="3" color="{black}" />'))
+        for px in (33, 69):
+            e.append(el(px, 29 + bob, 18, 22, f'<Fill color="{black}" />'))
+        for gx in (38, 74):
+            e.append(el(gx, 32 + bob, 5, 5, f'<Fill color="{white}" />'))
+        e.append(el(54, 55 + bob, 12, 8, f'<Fill color="{black}" />'))
+        e.append(f'<Arc centerX="{k(60)}" centerY="{k(60 + bob)}" width="{k(24)}" height="{k(16)}" startAngle="120" endAngle="240"><Stroke thickness="2" color="{black}" /></Arc>')
+        shapes = "\n".join(f"          {s}" for s in e)
+        return (f'        <PartDraw x="0" y="0" width="{PW}" height="{PH}">\n'
+                f'{shapes}\n'
+                f'        </PartDraw>')
 
-    def panda_build(base_parts, features):
-        return "\n".join(shape_draw(p) for p in base_parts + features)
+    # 60s loop that follows the seconds hand: sec 0-29 tumbles down the
+    # right edge (12 -> 3 -> 6), sec 30-59 walks up the left edge
+    # (6 -> 9 -> 12). The group sits at the left track (centre x 107);
+    # the right track is +236 (centre x 343). Bottom centre y 384, top 139.
+    # w = outward wobble so the track hugs the round edge, peak at mid-height.
+    sec = "[SECOND]"
+    up = f"({sec} - 30)"
+    w_down = f"(({sec} <= 14) ? ({sec} * 1.2) : ((29 - {sec}) * 1.2))"
+    w_up = f"(({up} <= 14) ? ({up} * 1.2) : ((29 - {up}) * 1.2))"
+    dx_raw = f"({sec} < 30 ? (236 + {w_down}) : (0 - {w_up}))"
+    dy_raw = f"({sec} < 30 ? (({sec} * 245.0 / 29.0) - 245.0) : (0 - ({up} * 245.0 / 29.0)))"
+    # Rolling down the right wall turns counter-clockwise: 4 turns in 30s.
+    ang_raw = f"({sec} < 30 ? (0 - ({sec} * 48.0)) : 0)"
+    dx, dy, ang = esc(dx_raw), esc(dy_raw), esc(ang_raw)
 
-    # Design A — Scout: classic + eye glints + inner ears.
-    panda_a = panda_build(
-        panda_base((5, 8, 30, 26), ((1, 1), (29, 1))),
-        [el(12, 16, 5, 7, f'<Fill color="{black}" />'),
-         el(23, 16, 5, 7, f'<Fill color="{black}" />'),
-         el(14, 17, 2, 2, f'<Fill color="{white}" />'),
-         el(25, 17, 2, 2, f'<Fill color="{white}" />'),
-         el(18, 26, 4, 3, f'<Fill color="{black}" />')])
-    # Design B — Chubby: wide head, blush, o mouth.
-    panda_b = panda_build(
-        panda_base((3, 8, 34, 26), ((1, 1), (29, 1))),
-        [el(13, 16, 4, 6, f'<Fill color="{black}" />'),
-         el(23, 16, 4, 6, f'<Fill color="{black}" />'),
-         el(7, 24, 5, 4, f'<Fill color="{grey}" />'),
-         el(28, 24, 5, 4, f'<Fill color="{grey}" />'),
-         el(18, 24, 4, 5, f'<Stroke thickness="2" color="{black}" />')])
-    # Design C — Shades: sunglasses bar + shine.
-    panda_c = panda_build(
-        panda_base((5, 8, 30, 26), ((1, 1), (29, 1)), inner_ears=False),
-        [f'<Rectangle x="8" y="14" width="24" height="9"><Fill color="{black}" /></Rectangle>',
-         f'<Rectangle x="11" y="16" width="4" height="2"><Fill color="{white}" /></Rectangle>',
-         el(18, 26, 4, 3, f'<Fill color="{black}" />')])
-    # Design D — Baby: small ears, huge eyes.
-    panda_d = panda_build(
-        panda_base((5, 8, 30, 26), ((3, 2), (31, 2)), ear_size=6, inner_ears=False),
-        [el(11, 15, 7, 9, f'<Fill color="{black}" />'),
-         el(22, 15, 7, 9, f'<Fill color="{black}" />'),
-         el(13, 16, 2, 2, f'<Fill color="{white}" />'),
-         el(24, 16, 2, 2, f'<Fill color="{white}" />'),
-         el(19, 26, 2, 2, f'<Fill color="{black}" />')])
-
-    panda_block = f"""    <!-- Panda seconds marker: orbits 6 degrees per second, design changes
-         every quarter hour (Scout/Chubby/Shades/Baby). Interactive only,
-         toggleable via "Panda seconds". -->
+    panda_block = f"""    <!-- Panda climb (TEST): 60s loop like a seconds hand — tumbles
+         down the right edge sec 0-29, walks up the left edge sec 30-59.
+         Interactive only, toggleable via "Panda seconds". -->
     <BooleanConfiguration id="seconds_dot">
       <BooleanOption id="TRUE">
-        <Group name="panda_orbit" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5">
+        <Group name="panda_climb" x="0" y="0" width="450" height="450">
           <Variant mode="AMBIENT" target="alpha" value="0" />
-          <Transform target="angle" value="[SECOND] * 6" />
+          <Transform target="x" value="{dx}" />
+          <Transform target="y" value="{dy}" />
+          <Group name="panda_tumble" x="{107 - PW // 2}" y="{384 - PH // 2}" width="{PW}" height="{PH}" pivotX="0.5" pivotY="0.5">
+            <Transform target="angle" value="{ang}" />
           <Condition>
             <Expressions>
-              <Expression name="q1"><![CDATA[[MINUTE] < 15]]></Expression>
-              <Expression name="q2"><![CDATA[[MINUTE] < 30]]></Expression>
-              <Expression name="q3"><![CDATA[[MINUTE] < 45]]></Expression>
+              <Expression name="stride_even"><![CDATA[[SECOND] % 2 == 0]]></Expression>
             </Expressions>
-            <Compare expression="q1">
-{panda_a}
-            </Compare>
-            <Compare expression="q2">
-{panda_b}
-            </Compare>
-            <Compare expression="q3">
-{panda_c}
+            <Compare expression="stride_even">
+{panda_stride(0)}
             </Compare>
             <Default>
-{panda_d}
+{panda_stride(1)}
             </Default>
           </Condition>
+          </Group>
         </Group>
       </BooleanOption>
       <BooleanOption id="FALSE" />
     </BooleanConfiguration>"""
-
-    rainbow_block = """    <!-- Rainbow hour: vivid sweep arc over the top half during the first
-         30 seconds of each hour. Interactive only. -->
-    <Condition>
-      <Expressions>
-        <Expression name="rainbow_on"><![CDATA[[MINUTE] == 0 && [SECOND] < 30]]></Expression>
-      </Expressions>
-      <Compare expression="rainbow_on">
-        <PartDraw x="10" y="10" width="430" height="430">
-          <Variant mode="AMBIENT" target="alpha" value="0" />
-          <Arc centerX="215" centerY="215" width="430" height="430" startAngle="270" endAngle="90">
-            <Stroke thickness="14" cap="ROUND">
-              <SweepGradient centerX="215" centerY="215" startAngle="270" endAngle="90" direction="CLOCKWISE" colors="#ffff0000 #ffff8000 #ffffff00 #ff00ff00 #ff00ffff #ff0000ff #ffff00ff" positions="" />
-            </Stroke>
-          </Arc>
-        </PartDraw>
-      </Compare>
-    </Condition>"""
 
     flip_expr = esc('(([CONFIGURATION.autoflip] == "TRUE") && ([ACCELEROMETER_Y] > 5)) ? 180 : 0')
 
@@ -258,7 +237,7 @@ def main():
 <!--
   Text Words — WFF v4 / Wear OS 6. Time in words, single date line,
   mono-chrome themes (ColorConfiguration), 40 bundled fonts (ListConfiguration),
-  panda seconds marker, rainbow hour, flip-for-others. Generated by
+  panda seconds marker, flip-for-others. Generated by
   tools/generate_watchface.py — do not hand-edit; edit the generator instead.
 -->
 <WatchFace width="450" height="450">
@@ -287,8 +266,6 @@ def main():
       </Rectangle>
     </PartDraw>
 
-{rainbow_block}
-
 {panda_block}
 
 {font_switch}
@@ -309,8 +286,9 @@ def main():
     assert len(list(root.iter("BooleanOption"))) == 2  # seconds-dot TRUE/FALSE
     assert not any("COMPLICATION" in p for p in params), "no complication refs"
     assert len(list(root.iter("ComplicationSlot"))) == 0
-    assert root.find(".//SweepGradient") is not None, "rainbow gradient"
-    assert root.find(".//Group[@name='panda_orbit']") is not None, "panda orbit"
+    assert root.find(".//SweepGradient") is None, "rainbow hour removed"
+    assert root.find(".//Group[@name='panda_climb']") is not None, "panda climb"
+    assert root.find(".//Group[@name='panda_tumble']") is not None, "panda tumble"
     assert root.find(".//Group[@name='root']") is not None, "flip root"
     fams = {fo.attrib.get("family") for fo in root.iter("Font")}
     for _, fam, _ in FONTS:
