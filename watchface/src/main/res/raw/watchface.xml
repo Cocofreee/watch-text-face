@@ -82,17 +82,17 @@
       </Rectangle>
     </PartDraw>
 
-    <!-- Panda climb (TEST): 15s loop on the left edge — walks up
-         sec 0-7 with alternating stride, tumbles down sec 8-14.
+    <!-- Panda climb (TEST): 60s loop like a seconds hand — tumbles
+         down the right edge sec 0-29, walks up the left edge sec 30-59.
          Interactive only, toggleable via "Panda seconds". -->
     <BooleanConfiguration id="seconds_dot">
       <BooleanOption id="TRUE">
         <Group name="panda_climb" x="0" y="0" width="450" height="450">
           <Variant mode="AMBIENT" target="alpha" value="0" />
-          <Transform target="x" value="(([SECOND] % 15) &lt;= 7 ? ((([SECOND] % 15) &lt;= 3) ? ((([SECOND] % 15)) * -6.0) : ((7 - (([SECOND] % 15))) * -6.0)) : ((((([SECOND] % 15)) - 7) &lt;= 3) ? ((((([SECOND] % 15)) - 7)) * -6.0) : ((7 - (((([SECOND] % 15)) - 7))) * -6.0)))" />
-          <Transform target="y" value="(([SECOND] % 15) &lt;= 7 ? (0 - ((([SECOND] % 15)) * 245.0 / 7.0)) : (((((([SECOND] % 15)) - 7)) * 245.0 / 7.0) - 245.0))" />
+          <Transform target="x" value="([SECOND] &lt; 30 ? (236 + (([SECOND] &lt;= 14) ? ([SECOND] * 1.2) : ((29 - [SECOND]) * 1.2))) : (0 - ((([SECOND] - 30) &lt;= 14) ? (([SECOND] - 30) * 1.2) : ((29 - ([SECOND] - 30)) * 1.2))))" />
+          <Transform target="y" value="([SECOND] &lt; 30 ? (([SECOND] * 245.0 / 29.0) - 245.0) : (0 - (([SECOND] - 30) * 245.0 / 29.0)))" />
           <Group name="panda_tumble" x="56" y="329" width="102" height="110" pivotX="0.5" pivotY="0.5">
-            <Transform target="angle" value="(([SECOND] % 15) &lt;= 7 ? 0 : ((((([SECOND] % 15)) - 7)) * 360.0 / 7.0))" />
+            <Transform target="angle" value="([SECOND] &lt; 30 ? (0 - ([SECOND] * 48.0)) : 0)" />
           <Condition>
             <Expressions>
               <Expression name="stride_even"><![CDATA[[SECOND] % 2 == 0]]></Expression>

@@ -176,20 +176,23 @@ def main():
                 f'{shapes}\n'
                 f'        </PartDraw>')
 
-    # 15s climb loop expressions (escaped for XML attributes on use).
-    cyc = "([SECOND] % 15)"
-    cyc7 = f"(({cyc}) - 7)"
-    # Left edge, like a seconds hand going up 6 -> 9 -> 12: the outward
-    # wobble is negative x.
-    dx_raw = (f"({cyc} <= 7 ? (({cyc} <= 3) ? (({cyc}) * -6.0) : ((7 - ({cyc})) * -6.0)) : "
-              f"(({cyc7} <= 3) ? (({cyc7}) * -6.0) : ((7 - ({cyc7})) * -6.0)))")
-    dy_raw = (f"({cyc} <= 7 ? (0 - (({cyc}) * 245.0 / 7.0)) : "
-              f"((({cyc7}) * 245.0 / 7.0) - 245.0))")
-    ang_raw = f"({cyc} <= 7 ? 0 : (({cyc7}) * 360.0 / 7.0))"
+    # 60s loop that follows the seconds hand: sec 0-29 tumbles down the
+    # right edge (12 -> 3 -> 6), sec 30-59 walks up the left edge
+    # (6 -> 9 -> 12). The group sits at the left track (centre x 107);
+    # the right track is +236 (centre x 343). Bottom centre y 384, top 139.
+    # w = outward wobble so the track hugs the round edge, peak at mid-height.
+    sec = "[SECOND]"
+    up = f"({sec} - 30)"
+    w_down = f"(({sec} <= 14) ? ({sec} * 1.2) : ((29 - {sec}) * 1.2))"
+    w_up = f"(({up} <= 14) ? ({up} * 1.2) : ((29 - {up}) * 1.2))"
+    dx_raw = f"({sec} < 30 ? (236 + {w_down}) : (0 - {w_up}))"
+    dy_raw = f"({sec} < 30 ? (({sec} * 245.0 / 29.0) - 245.0) : (0 - ({up} * 245.0 / 29.0)))"
+    # Rolling down the right wall turns counter-clockwise: 4 turns in 30s.
+    ang_raw = f"({sec} < 30 ? (0 - ({sec} * 48.0)) : 0)"
     dx, dy, ang = esc(dx_raw), esc(dy_raw), esc(ang_raw)
 
-    panda_block = f"""    <!-- Panda climb (TEST): 15s loop on the left edge — walks up
-         sec 0-7 with alternating stride, tumbles down sec 8-14.
+    panda_block = f"""    <!-- Panda climb (TEST): 60s loop like a seconds hand — tumbles
+         down the right edge sec 0-29, walks up the left edge sec 30-59.
          Interactive only, toggleable via "Panda seconds". -->
     <BooleanConfiguration id="seconds_dot">
       <BooleanOption id="TRUE">

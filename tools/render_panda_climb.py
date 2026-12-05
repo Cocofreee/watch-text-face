@@ -1,4 +1,5 @@
-"""Panda climb-up then tumble-down concept (sec 0-15). Approximations only."""
+"""Panda seconds loop: tumbles down the right (sec 0-29), walks up the left
+(sec 30-59), like a seconds hand. Approximations only."""
 import math, os
 from PIL import Image, ImageDraw, ImageFont
 
@@ -46,12 +47,13 @@ def panda_sprite(frame):
     # 0.85 matches PK in generate_watchface.py
     return spr.resize((136, 136), Image.LANCZOS).crop((-12, -12, 148, 148))
 
-def track_x(ty_dev):
+def track_x(ty_dev, side):
     """Curve the vertical track to hug the round edge: further out at mid-height."""
     dy = (ty_dev - CY) / 233.0
     dy = max(-1.0, min(1.0, dy))
     edge = math.sqrt(max(0.0, 1.0 - dy*dy))  # 1 at middle, 0 at poles
-    return CX - 105 - 25 * edge  # left edge: 128 near poles, ~103 at mid
+    return CX + side * (105 + 25 * edge)
+
 
 def render(sec, mode, frame, angle, label):
     img = Image.new("RGB", (W, H), (0, 0, 0))
@@ -62,18 +64,16 @@ def render(sec, mode, frame, angle, label):
     draw_centered(d, CX, 188*S, "Twenty", fm, main)
     draw_centered(d, CX, 188*S+52, "Eight", fm, main)
     draw_centered(d, CX, 312*S, "tue 22 sep", fd, sub)
-    if mode == "walk":
-        frac = sec / 7.5
-        ty = (385 - frac*(385-140)) * S
-        tx = track_x(ty)
+    if mode == "walk":  # left edge, going up
+        frac = (sec - 30) / 29.0
+        ty = (384 - frac*245) * S
+        tx = track_x(ty, -1)
         sprite = panda_sprite(frame)
         img.paste(sprite, (int(tx)-80, int(ty)-80), sprite)
-        # alternate-limb label not needed
-    else:
-        frac = (sec - 7.5) / 7.5
-        ty = (140 + frac*(385-140)) * S
-        tx = track_x(ty)
-        # motion trail above (rolling downward)
+    else:  # right edge, tumbling down
+        frac = sec / 29.0
+        ty = (139 + frac*245) * S
+        tx = track_x(ty, 1)
         for rad, col in ((52, (70,70,70)), (64, (42,42,42))):
             d.arc([tx-rad, ty-rad, tx+rad, ty+rad], start=250, end=290, fill=col, width=4)
         sprite = panda_sprite(frame).rotate(angle, resample=Image.BICUBIC, expand=False)
@@ -88,13 +88,13 @@ def render(sec, mode, frame, angle, label):
 def main():
     os.makedirs(OUT, exist_ok=True)
     shots = [
-        (0, "walk", 0, 0, "sec=00 walk up (bottom)"),
-        (5, "walk", 1, 0, "sec=05 walk up (mid)"),
-        (10, "ball", 0, 110, "sec=10 tucked, tumbling down"),
-        (15, "ball", 1, 250, "sec=15 still tumbling down"),
+        (5, "ball", 1, 5 * 48, "sec=05 tumbling down the right"),
+        (20, "ball", 0, 20 * 48 % 360, "sec=20 tumbling down the right"),
+        (35, "walk", 1, 0, "sec=35 walking up the left"),
+        (50, "walk", 0, 0, "sec=50 walking up the left"),
     ]
     for sec, mode, fr, ang, label in shots:
-        p = f"{OUT}/panda-climb-{sec:02d}.png"
+        p = f"{OUT}/panda-sec-{sec:02d}.png"
         render(sec, mode, fr, ang, label).save(p)
         print("wrote", p)
 
