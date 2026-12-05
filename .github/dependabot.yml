@@ -1,0 +1,20 @@
+# Cooldown applies to version updates only; security updates always come through immediately.
+version: 2
+updates:
+  - package-ecosystem: "gradle"            # AGP in gradle/libs.versions.toml + Gradle wrapper
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+    cooldown:
+      default-days: 14
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: "deps(gradle)"
+      include: "scope"
+    groups:
+      patch-and-minor:
+        update-types:
+          - "minor"
+          - "patch"
